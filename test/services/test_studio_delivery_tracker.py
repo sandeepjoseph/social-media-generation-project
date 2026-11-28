@@ -141,6 +141,48 @@ def test_old_receipt_does_not_override_recent_private(tracker):
     assert t.report()["releases"][0]["platforms"]["youtube_long"]["status"] == "private"
 
 
+@pytest.mark.parametrize("status", ["held", "failed", "unknown"])
+def test_platform_blocker_requires_immediate_alert_until_delivery_recorded(tracker, status):
+    t = tracker
+    t.record(event(t, status=status))
+    report = t.report()
+    assert report["pending_owner_alert_count"] == 1
+    alert = report["owner_alerts"][0]
+    assert alert["platform"] == "youtube_long"
+    assert alert["event_id"] == "receipt-1"
+    assert alert["notification_required"] == "immediate"
+    assert alert["delivery_state"] == "pending"
+    receipt = {
+        "delivered_at": "2026-10-22T14:01:00+00:00",
+        "channel": "current_chat",
+        "note": "Told owner which upload is blocked and how to continue safely",
+    }
+    t.record(event(t, status=status, event_id="alert-delivered", owner_alert=receipt))
+    report = t.report()
+    assert report["pending_owner_alert_count"] == 0
+    assert report["owner_alerts"][0]["delivery_receipt"] == receipt
+    assert not report["releases"][0]["all_targets_public_verified"]
+    assert len(t.events()) == 2
+
+
+def test_resolved_blocker_clears_alert_and_late_old_failure_does_not_restore_it(tracker):
+    t = tracker
+    t.record(event(t, status="failed"))
+    t.record(event(t, event_id="recovered", observed_at="2026-10-22T14:02:00Z"))
+    t.record(event(t, event_id="late-failure", status="failed"))
+    assert t.report()["owner_alerts"] == []
+    assert len(t.events()) == 3
+
+
+@pytest.mark.parametrize("receipt", [None, {}, {"delivered_at": "2026-10-22T14:01:00Z"},
+    {"delivered_at": "2026-10-22T13:59:00Z", "channel": "current_chat", "note": "Before failure"},
+    {"delivered_at": "2026-10-22T14:01:00", "channel": "current_chat", "note": "No timezone"}])
+def test_invalid_alert_delivery_is_not_recorded(tracker, receipt):
+    with pytest.raises(ValueError):
+        tracker.record(event(tracker, status="held", owner_alert=receipt))
+    assert tracker.events() == []
+
+
 def test_no_escape_or_symlink_read(tracker, tmp_path):
     t = tracker
     for relative in ("../other.mp4", "/etc/passwd", "..\\secret"):
