@@ -56,6 +56,7 @@ STATUSES = {
     "failed",
     "unknown",
 }
+ALERT_STATUSES = {"held", "failed", "unknown"}
 PLATFORMS = {
     "youtube_long",
     "youtube_short",
@@ -384,6 +385,22 @@ class Tracker:
                     "Timestamp and explicit evidence provenance are required"
                 )
             instant(event["observed_at"])
+            if "owner_alert" in event:
+                alert = event["owner_alert"]
+                if (
+                    not isinstance(alert, dict)
+                    or any(
+                        not isinstance(alert.get(key), str) or not alert[key].strip()
+                        for key in ("delivered_at", "channel", "note")
+                    )
+                ):
+                    raise ValueError(
+                        "Owner alert receipt needs delivery time, channel and note"
+                    )
+                if instant(alert["delivered_at"]) < instant(event["observed_at"]):
+                    raise ValueError(
+                        "Owner alert delivery cannot precede the observation"
+                    )
             if event.get("master_sha256") and event["master_sha256"] != release.get(
                 "master_sha256"
             ):
@@ -462,11 +479,28 @@ class Tracker:
             ):
                 latest[key] = event
         rows = []
+        owner_alerts = []
         for rid, release in sorted(self.catalog["releases"].items()):
             posts = {
                 p: latest.get((rid, p), {"status": "not_started"})
                 for p in release["targets"]
             }
+            for platform, observation in posts.items():
+                if observation["status"] in ALERT_STATUSES:
+                    receipt = observation.get("owner_alert")
+                    owner_alerts.append(
+                        {
+                            "release_id": rid,
+                            "platform": platform,
+                            "event_id": observation["event_id"],
+                            "observed_at": observation["observed_at"],
+                            "status": observation["status"],
+                            "reason": observation["evidence"]["note"],
+                            "notification_required": "immediate",
+                            "delivery_state": "recorded" if receipt else "pending",
+                            "delivery_receipt": receipt,
+                        }
+                    )
             all_verified = bool(posts) and all(
                 p["status"] == "public_verified" for p in posts.values()
             )
@@ -491,6 +525,10 @@ class Tracker:
             "channel_id": self.catalog["channel_id"],
             "generated_at": stamp(),
             "file_count": len(self.catalog["files"]),
+            "owner_alerts": owner_alerts,
+            "pending_owner_alert_count": sum(
+                alert["delivery_state"] == "pending" for alert in owner_alerts
+            ),
             "releases": rows,
         }
 

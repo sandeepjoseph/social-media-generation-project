@@ -119,6 +119,24 @@ publication observations remain explicit operator/CLI steps; there is no
 background scheduler or secret-dependent auto publisher.
 Never count "upload complete" as public playback, monetization approval or income.
 
+When a platform cannot complete, alert the owner in the current chat immediately,
+before continuing unrelated work. Name the release, platform, last observed stage,
+the reason and the safe next action or owner action. Record `held`, `failed` or
+`unknown` with the real evidence. These latest observations automatically appear
+in `report.owner_alerts`, even when an older release has since been held again.
+`pending_owner_alert_count` counts observations with no delivery receipt. A later
+resolved observation removes that active alert; immutable history is retained.
+
+After actually sending the alert, the observation may include an `owner_alert`
+receipt with `delivered_at` (timezone-aware and no earlier than the observation),
+`channel` (for example `current_chat`) and a `note` identifying what was told to
+the owner. If recording delivery later, append a new factual observation with a
+new ID; never edit an earlier event. This is an explicit operator attestation,
+not independently verified delivery. The offline tracker does not send messages,
+email or desktop notifications. Do not claim notification from a pending report.
+Unknown submissions must be reconciled before retrying. Independent authorized
+platform work continues; no failure may be silently counted as all published.
+
 On another laptop, clone the source and private repositories, copy/restore media,
 bind the same aliases to the new locations and run `verify` before resuming.
 Missing files remain visible as missing until restored. Another channel starts
