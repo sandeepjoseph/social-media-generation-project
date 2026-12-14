@@ -67,3 +67,19 @@ def test_document_and_symlink_are_never_cleanup_candidates(tmp_path):
     link = tmp_path / "linked.mp4"
     link.symlink_to(document)
     assert _plan(tmp_path, path=link)["issues"][0]["issue"] == "unsafe_or_non_media_path"
+
+
+def test_old_dry_run_protects_master_and_latest_failed_receipt(tmp_path):
+    video = tmp_path / "final.mp4"
+    video.write_bytes(b"approved")
+    sha = hashlib.sha256(video.read_bytes()).hexdigest()
+    receipt = {"release_id": "v1", "master_sha256": sha, "platform": "youtube_long",
+               "status": "public_verified", "public_url": "https://example.com/watch",
+               "observed_at": "2026-12-14T10:00:00Z"}
+    plan = cleanup_plan(release_id="v1", master_sha256=sha,
+                        media=[{"path": str(video), "sha256": sha}], allowed_roots=[tmp_path],
+                        required_platforms=["youtube_long"], receipts=[receipt, {
+                            **receipt, "status": "failed", "observed_at": "2026-12-14T11:00:00Z"}])
+    assert plan["missing_publication_receipts"] == ["youtube_long"]
+    assert plan["issues"][0]["issue"] == "approved_master_protected"
+    assert not plan["candidates"] and video.exists()

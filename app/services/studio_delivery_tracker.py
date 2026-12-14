@@ -1,7 +1,8 @@
 """Private, portable media inventory and evidence-backed publication ledger.
 
-No network calls, provider jobs, approvals, or publishing side effects. Run beside
-an active Studio checkout; existing episode/build snapshots remain untouched.
+No network calls, provider jobs, approvals, or publishing side effects. A private,
+explicitly authorized retention hook may remove superseded local videos after all
+publication gates pass. Existing episode/build snapshots remain untouched.
 """
 
 from __future__ import annotations
@@ -175,7 +176,8 @@ class Tracker:
             },
         )
         atomic(root / "roots.local.json", {})
-        (root / ".gitignore").write_text("roots.local.json\n.writer.lock\n.*.tmp\n")
+        (root / ".gitignore").write_text(
+            "roots.local.json\nretention.local.json\nretention-last-run.json\n.writer.lock\n.*.tmp\n")
         (root / "events.jsonl").touch()
         return cls(root)
 
@@ -364,6 +366,18 @@ class Tracker:
         return result
 
     def record(self, event):
+        """Persist a receipt, then run the explicitly configured retention gate.
+
+        The receipt survives a cleanup failure. No configuration means no cleanup.
+        Never infer publication from a retention result or silently retry uploads.
+        """
+        result = self._record_observation(event)
+        from app.services.studio_video_retention import run_configured_retention
+
+        run_configured_retention(self, release_id=event["release_id"])
+        return result
+
+    def _record_observation(self, event):
         """Append one factual observation. An upload click is never public proof."""
         if (
             event.get("status") not in STATUSES

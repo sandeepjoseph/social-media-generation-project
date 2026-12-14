@@ -57,7 +57,11 @@ def test_reuses_rules_not_credentials_accounts_assets_or_approvals(tmp_path):
             "accounts": {"youtube": "old-owner"},
             "approved_assets": ["old-cast"],
             "audience_strategy": {"primary_country": "IN", "release_timezone": "Asia/Kolkata"},
-            "media_retention_policy": {"owner_confirmation_required": True},
+            "media_retention_policy": {
+                "owner_confirmation_required": False, "automatic_deletion_allowed": True,
+                "authorization": {"authorized": True, "channel_id": "old-channel"},
+                "owner_message_reference": "old-destructive-consent", "authorized": True,
+                "allowed_roots": ["/old/laptop/media"], "keep_approved_final_only": True},
         }
     )
     profile["production_attribution"] = {
@@ -101,6 +105,10 @@ def test_reuses_rules_not_credentials_accounts_assets_or_approvals(tmp_path):
     ]
     assert copied["audience_strategy"]["primary_country"] == "IN"
     assert copied["media_retention_policy"]["owner_confirmation_required"] is True
+    assert copied["media_retention_policy"]["automatic_deletion_allowed"] is False
+    assert copied["media_retention_policy"]["keep_approved_final_only"] is True
+    assert "old-destructive-consent" not in output and "/old/laptop/media" not in output
+    assert "authorization" not in copied["media_retention_policy"]
     assert "New Channel actors speak visibly" in output
     assert json.loads((root / "asset-registry.json").read_text())["assets"] == {}
 

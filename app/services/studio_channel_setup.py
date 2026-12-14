@@ -128,6 +128,18 @@ def initialize_channel(
     old_brand = source.get("brand")
     old_brand = old_brand.get("name", "") if isinstance(old_brand, dict) else old_brand
     profile = _rename(profile, old_brand, channel_name)
+    # Retention preferences are portable; destructive consent and machine paths
+    # belong only to the original channel's separate private local configuration.
+    portable_retention = {"mode", "all_intended_platforms_verified_first",
+                          "exact_cleanup_manifest_required", "scope", "keep_in_git",
+                          "restore_historical_media", "partial_or_failed_release",
+                          "keep_approved_final_only", "generated_video_only", "preserve"}
+    profile["media_retention_policy"] = {
+        key: value for key, value in profile.get("media_retention_policy", {}).items()
+        if key in portable_retention}
+    profile["media_retention_policy"].update({
+        "automatic_deletion_allowed": False, "owner_confirmation_required": True,
+        "all_intended_platforms_verified_first": True, "keep_approved_final_only": True})
     profile.update(
         {
             "profile_id": channel_id,

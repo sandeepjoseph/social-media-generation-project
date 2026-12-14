@@ -22,6 +22,7 @@ several roles, but must retain the evidence for each decision.
 | Independent review | Named human, AI Studio/Gemini or assisted reviewer | Authorized exact clip/final-media bytes, criterion and source hashes | Transcript accuracy or sampled AI observations do not prove phoneme-perfect sync or human viewing |
 | Local finishing | FFmpeg/PyAV/MoviePy/audio tooling | Ordered reviewed native takes, exact timing, captions and licensed music/foley | Successful encoding does not approve a movie |
 | Distribution | Platform-native interfaces or separately authorized supported adapters | Exact accepted variant, captions, metadata, audience/AI controls and owner authority | A draft package, local approval or account inventory is not a live post or monetization approval |
+| Storage lifecycle | Tracker receipt hook and `studio_video_retention`; optional macOS `studio_storage_compact` | Current all-platform proof, approved canonical final, hash-bound inventory, channel-specific consent and deletion journal | A filename containing “final” is not approval; storage sharing is not version deletion or a media backup |
 
 OpenAI assistant-plan usage and direct API usage have separate access/billing
 rules. Claude requests need the configured workspace header when the key is not

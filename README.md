@@ -215,8 +215,15 @@ A source ZIP is a code snapshot without Git update history.
 Channel market and storage preferences are portable: see
 [audience and media retention](docs/audience-and-media-retention.md).
 Each package carries its market experiment and retention policy. Cleanup requires
-verified publication on all intended targets and an exact owner confirmation;
-the pipeline does not automatically delete media or guarantee country reach.
+verified publication on all intended targets and an explicit owner authorization.
+The [final-only video lifecycle](docs/video-retention.md) can be enabled privately
+for one channel: after each publication receipt it keeps the exact approved final
+and removes only inventoried superseded videos and extra copies. It holds on
+unfinished uploads, changed files or active use. New channels inherit the rules,
+with deletion disabled until their own owner authorizes it. Organic country reach
+remains an experiment, without a guarantee.
+Final protection checks file identity as well as paths; alternate spellings and
+hard links cannot bypass the canonical-final guard.
 
 In Director Studio, provide a story idea, source URL or your retelling. Advanced
 preferences can override language, audience, duration and platforms. A source URL

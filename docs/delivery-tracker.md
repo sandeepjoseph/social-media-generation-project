@@ -6,6 +6,12 @@ terms, changes no approvals and uploads nothing. It can run in a second checkout
 while production continues on its frozen implementation. Deploy this code into
 the production application only between jobs using the normal drift/replan rules.
 
+`record()` also runs the optional [final-only retention gate](video-retention.md)
+when this channel has an enabled `retention.local.json`. The publication event is
+saved first and survives cleanup errors. Without that private opt-in, recording
+events has no deletion side effect. `retention-last-run.json` reports cleanup
+outcomes; this local report does not deliver an owner alert or prove publication.
+
 New channel setup initializes an empty `delivery-tracker` automatically. Existing
 channels use the explicit `init` command below; existing state is never reset.
 The channel launcher enables `STORY_STUDIO_DELIVERY_TRACKER_PATH` and rebases its
@@ -19,6 +25,8 @@ Keep `catalog.json` and `events.jsonl` in your **private** channel repository.
 Never put production records, commercial prompts, credentials or media binaries
 in the public source fork. `roots.local.json` maps portable aliases to this
 laptop's actual folders and is Git ignored. It is not portable state to commit.
+`retention.local.json` and `retention-last-run.json` are also local and ignored in
+new trackers. Rebind media roots and retention paths after moving a channel.
 
 ```sh
 python -m app.services.studio_delivery_tracker --tracker /path/to/private/channel/tracker init --channel-id my-channel

@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 import re
 
+from app.services.studio_delivery_tracker import instant
+
 MEDIA_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".wav", ".mp3", ".m4a", ".aac", ".flac"}
 
 
@@ -38,8 +40,17 @@ def cleanup_plan(*, release_id, master_sha256, media, allowed_roots, required_pl
     required = sorted(set(required_platforms))
     if not required:
         raise ValueError("Explicit publication targets required")
-    verified = set()
+    latest = {}
     for receipt in receipts:
+        if receipt.get("release_id") != release_id:
+            continue
+        platform = receipt.get("platform")
+        if not receipt.get("observed_at"):
+            raise ValueError("Receipt observation time required")
+        if platform not in latest or instant(receipt["observed_at"]) >= instant(latest[platform]["observed_at"]):
+            latest[platform] = receipt
+    verified = set()
+    for receipt in latest.values():
         if (receipt.get("release_id") == release_id
                 and receipt.get("master_sha256") == master_sha256
                 and receipt.get("status") == "public_verified"
@@ -51,7 +62,7 @@ def cleanup_plan(*, release_id, master_sha256, media, allowed_roots, required_pl
     for item in media:
         path = Path(item["path"]).expanduser()
         resolved = path.resolve()
-        if (not path.is_absolute() or path.is_symlink()
+        if (not path.is_absolute() or any(p.is_symlink() for p in (path, *path.parents))
                 or not any(resolved.is_relative_to(root) for root in roots)
                 or path.suffix.lower() not in MEDIA_EXTENSIONS):
             issues.append({"path": str(path), "issue": "unsafe_or_non_media_path"})
@@ -65,6 +76,9 @@ def cleanup_plan(*, release_id, master_sha256, media, allowed_roots, required_pl
         digest = _sha(path)
         if digest != item.get("sha256"):
             issues.append({"path": str(path), "issue": "hash_mismatch"})
+            continue
+        if digest == master_sha256:
+            issues.append({"path": str(path), "issue": "approved_master_protected"})
             continue
         candidates.append({"path": str(resolved), "sha256": digest, "bytes": path.stat().st_size})
     missing = sorted(set(required) - verified)
