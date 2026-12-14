@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import subprocess
@@ -154,8 +155,20 @@ def test_legacy_unqualified_final_never_triggers_cleanup(release):
     assert raw.exists()
 
 
+def test_alternate_final_path_cannot_bypass_protection(release):
+    tracker, request, auth, journal, final, raw, _ = release
+    request["media"][0]["path"] = str(final.parent / ".." / final.parent.name / final.name)
+    alias = final.parent / "final-hardlink.mp4"
+    os.link(final, alias)
+    request["media"].append({**request["media"][0], "path": str(alias)})
+    result = finalize_videos(tracker, request, auth, journal, apply=True)
+    assert result["status"] == "completed" and result["deleted_count"] == 2
+    assert final.exists() and alias.exists() and not raw.exists()
+
+
 def test_partial_failure_is_durable_and_can_resume(release, monkeypatch):
     tracker, request, auth, journal, final, raw, duplicate = release
+    request["media"][1]["path"] = str(raw.parent / ".." / raw.parent.name / raw.name)
     original = Path.unlink
 
     def fail_one(path, *args, **kwargs):

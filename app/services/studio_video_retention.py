@@ -122,9 +122,21 @@ def retention_plan(tracker, request, *, journal=None):
             issues.append({"release_id": rid, "issue": str(exc)})
     shared_hashes = {f["sha256"] for f in tracker.catalog["files"].values()
                      if f.get("story_id") not in stories}
+    protected_inodes = set()
+    for raw in protected:
+        try:
+            info = Path(raw).stat()
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError("preserve_paths_require_regular_files")
+            protected_inodes.add((info.st_dev, info.st_ino))
+        except FileNotFoundError:
+            continue  # Historical masters may already be unavailable locally.
+        except (OSError, ValueError) as exc:
+            issues.append({"path": raw, "issue": str(exc)})
     seen = set()
+    candidate_inodes = set()
     for item in request["media"]:
-        raw = str(Path(item["path"]).expanduser().absolute())
+        raw = str(Path(item["path"]).expanduser().resolve())
         if raw in seen:
             continue
         seen.add(raw)
@@ -145,8 +157,16 @@ def retention_plan(tracker, request, *, journal=None):
         try:
             path = safe_file(item["path"], roots)
             info = path.stat()
+            inode = (info.st_dev, info.st_ino)
+            if str(path) in protected or inode in protected_inodes:
+                skipped.append({"path": raw, "reason": "registered_final_or_explicit_preserve"})
+                continue
+            if info.st_nlink != 1 or inode in candidate_inodes:
+                skipped.append({"path": raw, "reason": "hard_link_or_duplicate_path_alias"})
+                continue
             if info.st_size != item["bytes"] or digest(path) != item["sha256"]:
                 raise ValueError("candidate_changed")
+            candidate_inodes.add(inode)
             candidates.append({"path": str(path), "sha256": item["sha256"],
                                "bytes": info.st_size, "device": info.st_dev,
                                "inode": info.st_ino, "mtime_ns": info.st_mtime_ns,

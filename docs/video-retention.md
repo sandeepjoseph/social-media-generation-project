@@ -49,7 +49,9 @@ latest failed observation supersedes an earlier successful one.
 ```
 
 The selected canonical master is always protected. Other registered masters and
-cross-story or unattributed tracker assets are protected. To retire a registered
+cross-story or unattributed tracker assets are protected. Final protection checks
+both resolved paths and file identity, including alternate path spellings; hard
+links and repeated path aliases are conservatively kept. To retire a registered
 older master, explicitly list its release in `superseded_release_ids`; it must
 belong to the same story and locale as a selected final. Never retire a release
 or asset still needed by an active job. Keep explicit preserve paths for reusable
