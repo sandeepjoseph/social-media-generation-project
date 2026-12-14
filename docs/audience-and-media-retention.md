@@ -33,9 +33,10 @@ plan. Never satisfy a new edition with an old edition's post receipts.
 Present the complete path/hash/size list and space to reclaim to the owner only
 after the publication gate passes. `validate_owner_confirmation` checks that a
 real owner-message reference and explicit approval bind that unchanged plan.
-There is deliberately no automatic deletion function or recursive directory
-cleanup. An operator uses its authorized filesystem tool only after the actual
-human confirmation. Preserve code, policies, scripts, captions, rights, reviews,
+This older API remains a dry run and now protects every copy of the exact master.
+The separate [final-only lifecycle](video-retention.md) supports channel-scoped
+standing authorization and a publication-receipt hook. There is no recursive
+directory deletion. Preserve code, policies, scripts, captions, rights, reviews,
 publication receipts and deletion tombstones in the appropriate Git repository.
 Deleted media must be recorded as unavailable locally, not re-certified by a
 historical archive check. Restoring code and policy does not restore old media,
